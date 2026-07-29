@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Comparador de Velocidade Visual</title>
+    <title>Comparador de Velocidade Real</title>
     <style>
         body { font-family: Arial, sans-serif; background: #1a1a1a; color: #fff; padding: 15px; margin: 0; }
         h2 { text-align: center; color: #00ff88; font-size: 22px; margin-bottom: 20px; }
@@ -18,6 +18,11 @@
         input[type="number"] { flex: 1; min-width: 70px; }
         input[type="file"] { font-size: 11px; color: #aaa; width: 100%; margin-top: 5px; }
         
+        /* Controle de Escala / Tempo */
+        .controle-escala { margin-top: 15px; background: #222; padding: 10px; border-radius: 6px; text-align: center; border: 1px solid #444; }
+        .controle-escala label { font-size: 13px; color: #aaa; display: block; margin-bottom: 5px; }
+        .controle-escala input[type="range"] { width: 80%; accent-color: #00ff88; }
+        
         /* Botões */
         .grupo-botoes { display: flex; gap: 10px; margin-top: 15px; justify-content: center; flex-wrap: wrap; }
         button { padding: 10px 16px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 14px; transition: 0.2s; }
@@ -28,41 +33,46 @@
         .btn-parar { background: #dc3545; color: white; display: none; }
         .btn-parar:hover { background: #bd2130; }
 
-        /* Pista de corrida expandida (Mais larga) */
+        /* Pista de corrida */
         .pista-container { background: #111; border: 2px solid #333; border-radius: 8px; padding: 10px 0; width: 98%; max-width: 1200px; margin: 0 auto; overflow: hidden; position: relative; }
         .raia { height: 85px; border-bottom: 2px dashed #333; position: relative; display: flex; align-items: center; }
         .raia:last-child { border-bottom: none; }
         
-        /* Objeto que se move - Ajustado largura para evitar quebra de texto */
+        /* Objeto que se move */
         .objeto-container { position: absolute; left: 0; display: flex; flex-direction: column; align-items: center; width: 90px; }
         .objeto-img { width: 45px; height: 45px; object-fit: contain; background: #2a2a2a; border-radius: 6px; padding: 2px; border: 1px solid #444; }
         .objeto-label { font-size: 10px; color: #fff; font-weight: bold; margin-top: 4px; text-align: center; white-space: nowrap; background: rgba(0,0,0,0.8); padding: 2px 6px; border-radius: 3px; }
 
-        /* Painel informativo superior (Substitui o antigo pódio fixo) */
-        .painel-status { text-align: center; background: rgba(0, 255, 136, 0.1); border: 1px dashed #00ff88; border-radius: 8px; padding: 10px; max-width: 400px; margin: 20px auto 0 auto; font-size: 15px; font-weight: bold; color: #00ff88; display: none; }
+        .painel-status { text-align: center; background: rgba(0, 255, 136, 0.1); border: 1px dashed #00ff88; border-radius: 8px; padding: 10px; max-width: 400px; margin: 20px auto 0 auto; font-size: 14px; font-weight: bold; color: #00ff88; display: none; }
     </style>
 </head>
 <body>
 
-    <h2>Comparador de Velocidade Visual</h2>
+    <h2>Comparador de Velocidade Real</h2>
     
     <div class="painel-controles">
         <div class="lista-objetos" id="listaObjetos">
             <div class="linha-objeto" id="item-1">
-                <input type="text" class="obj-nome" value="Objeto 1">
-                <input type="number" class="obj-vel" value="60" placeholder="km/h">
+                <input type="text" class="obj-nome" value="Carro">
+                <input type="number" class="obj-vel" value="120" placeholder="Velocidade">
                 <input type="file" accept="image/*" onchange="carregarImagem(this, 1)">
             </div>
             <div class="linha-objeto" id="item-2">
-                <input type="text" class="obj-nome" value="Objeto 2">
-                <input type="number" class="obj-vel" value="120" placeholder="km/h">
+                <input type="text" class="obj-nome" value="Foguete">
+                <input type="number" class="obj-vel" value="40000" placeholder="Velocidade">
                 <input type="file" accept="image/*" onchange="carregarImagem(this, 2)">
             </div>
         </div>
         
+        <!-- Nova Barra para controlar a escala do tempo em tempo real -->
+        <div class="controle-escala">
+            <label id="labelEscala">Câmera Lenta / Multiplicador de Tempo: 0.01x</label>
+            <input type="range" id="escalaTempo" min="0.0001" max="1" step="0.0001" value="0.01" oninput="atualizarFatorTempo(this.value)">
+        </div>
+        
         <div class="grupo-botoes">
             <button class="btn-add" onclick="adicionarNovaRaia()">+ Adicionar Linha</button>
-            <button id="btnCorrer" class="btn-correr" onclick="iniciarCorrida()">Iniciar Teste 🏁</button>
+            <button id="btnCorrer" class="btn-correr" onclick="iniciarCorrida()">Iniciar Teste Real 🏁</button>
             <button id="btnParar" class="btn-parar" onclick="pararCorrida()">Parar Simulação 🛑</button>
         </div>
     </div>
@@ -71,22 +81,30 @@
         <div class="raia" id="raia-1">
             <div id="container-1" class="objeto-container">
                 <img id="img-1" class="objeto-img" src="https://flaticon.com">
-                <div id="label-1" class="objeto-label">Objeto 1</div>
+                <div id="label-1" class="objeto-label">Carro</div>
             </div>
         </div>
         <div class="raia" id="raia-2">
             <div id="container-2" class="objeto-container">
                 <img id="img-2" class="objeto-img" src="https://flaticon.com">
-                <div id="label-2" class="objeto-label">Objeto 2</div>
+                <div id="label-2" class="objeto-label">Foguete</div>
             </div>
         </div>
     </div>
 
-    <div class="painel-status" id="painelStatus">Simulação em Loop Ativa...</div>
-    <script>
+    <div class="painel-status" id="painelStatus">Ajuste o controle acima para desacelerar velocidades absurdas!</div>
+        <script>
         let totalContadores = 2;
         const imagensSalvas = {};
         let loopCorrida = null;
+        
+        // Fator inicial: reduz o movimento para conseguirmos enxergar na tela
+        let fatorTempo = 0.01; 
+
+        function atualizarFatorTempo(valor) {
+            fatorTempo = parseFloat(valor);
+            document.getElementById('labelEscala').innerText = `Câmera Lenta / Multiplicador de Tempo: ${fatorTempo}x`;
+        }
 
         function adicionarNovaRaia() {
             totalContadores++;
@@ -98,7 +116,7 @@
             novaLinha.id = `item-${id}`;
             novaLinha.innerHTML = `
                 <input type="text" class="obj-nome" value="Objeto ${id}">
-                <input type="number" class="obj-vel" value="${50 * id}" placeholder="km/h">
+                <input type="number" class="obj-vel" value="200" placeholder="Velocidade">
                 <input type="file" accept="image/*" onchange="carregarImagem(this, ${id})">
             `;
             lista.appendChild(novaLinha);
@@ -117,7 +135,7 @@
         }
 
         function carregarImagem(input, id) {
-            const arquivo = input.files[0];
+            const arquivo = input.files;
             if (arquivo) {
                 const limiteMaximo = 10 * 1024 * 1024;
                 if (arquivo.size > limiteMaximo) {
@@ -139,8 +157,6 @@
             
             const nomesInputs = document.getElementsByClassName('obj-nome');
             const velsInputs = document.getElementsByClassName('obj-vel');
-            
-            let maiorVelocidade = 0;
             const dadosCorrida = [];
 
             for (let i = 0; i < nomesInputs.length; i++) {
@@ -148,47 +164,36 @@
                 const vel = parseFloat(velsInputs[i].value) || 0;
                 
                 const idCompleto = nomesInputs[i].parentElement.id;
-                const id = idCompleto.split('-')[1];
-
-                if (vel > maiorVelocidade) maiorVelocidade = vel;
+                const id = idCompleto.split('-');
 
                 dadosCorrida.push({ id: id, nome: nome, vel: vel, posicaoAtual: 0 });
                 document.getElementById(`label-${id}`).innerText = `${nome} (${vel} km/h)`;
             }
 
-            if (maiorVelocidade <= 0) {
-                alert("Por favor, digite uma velocidade maior que 0!");
-                return;
-            }
-
-            // Alterna a exibição dos botões de controle
             document.getElementById('btnCorrer').style.display = 'none';
             document.getElementById('btnParar').style.display = 'inline-block';
             document.getElementById('painelStatus').style.display = 'block';
 
             const larguraPista = document.getElementById('pistaContainer').clientWidth;
-            // Desconto menor para aproveitar melhor o final da pista estendida
             const limiteFim = larguraPista - 85; 
 
-            // Reseta posições iniciais
             dadosCorrida.forEach(obj => {
                 document.getElementById(`container-${obj.id}`).style.left = '0px';
             });
 
-            // Loop de execução contínuo
+            // Loop de animação física real
             loopCorrida = setInterval(() => {
                 dadosCorrida.forEach(obj => {
-                    // Avanço baseado no objeto de maior velocidade
-                    obj.posicaoAtual += (obj.vel / maiorVelocidade) * 6;
+                    // O ganho de posição agora DEPENDE DIRETAMENTE do valor absoluto da velocidade multiplicado pelo ajuste de tempo
+                    obj.posicaoAtual += obj.vel * fatorTempo;
                     
-                    // Se o objeto atual passar do limite final, ele reseta para o começo (0) instantaneamente
                     if (obj.posicaoAtual >= limiteFim) {
-                        obj.posicaoAtual = 0;
+                        obj.posicaoAtual = 0; // Reseta para o começo mantendo o loop
                     }
 
                     document.getElementById(`container-${obj.id}`).style.left = obj.posicaoAtual + 'px';
                 });
-            }, 20);
+            }, 20); // Executa a 50 frames por segundo estáveis
         }
 
         function pararCorrida() {
@@ -196,7 +201,6 @@
                 clearInterval(loopCorrida);
                 loopCorrida = null;
             }
-            // Retorna o estado original dos botões
             document.getElementById('btnCorrer').style.display = 'inline-block';
             document.getElementById('btnParar').style.display = 'none';
             document.getElementById('painelStatus').style.display = 'none';
