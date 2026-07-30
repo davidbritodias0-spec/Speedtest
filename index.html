@@ -54,8 +54,8 @@
     <div class="painel-controles">
         <div class="lista-objetos" id="listaObjetos">
             <div class="linha-objeto" id="item-1">
-                <input type="text" class="obj-nome" value="Guepardo">
-                <input type="number" class="obj-vel" value="100" placeholder="Velocidade">
+                <input type="text" class="obj-nome" value="Carro">
+                <input type="number" class="obj-vel" value="120">
                 <select class="obj-unidade">
                     <option value="kmh" selected>km/h</option>
                     <option value="ms">m/s</option>
@@ -65,27 +65,27 @@
                 <input type="file" accept="image/*" onchange="carregarImagem(this, 1)">
             </div>
             <div class="linha-objeto" id="item-2">
-                <input type="text" class="obj-nome" value="Fóton">
-                <input type="number" class="obj-vel" value="1" placeholder="Velocidade">
+                <input type="text" class="obj-nome" value="Avião">
+                <input type="number" class="obj-vel" value="900">
                 <select class="obj-unidade">
-                    <option value="kmh">km/h</option>
+                    <option value="kmh" selected>km/h</option>
                     <option value="ms">m/s</option>
                     <option value="mach">Mach</option>
-                    <option value="c" selected>Luz (c)</option>
+                    <option value="c">Luz (c)</option>
                 </select>
                 <input type="file" accept="image/*" onchange="carregarImagem(this, 2)">
             </div>
         </div>
         
-        <!-- Barra de escala estendida para suportar a velocidade da luz -->
+        <!-- Nova escala logarítmica/dinâmica que começa em 1x por padrão -->
         <div class="controle-escala">
-            <label id="labelEscala">Câmera Lenta / Multiplicador de Tempo: 0.000001x</label>
-            <input type="range" id="escalaTempo" min="0.00000000001" max="0.1" step="0.00000000001" value="0.000001" oninput="atualizarFatorTempo(this.value)">
+            <label id="labelEscala">Fluxo do Tempo: Normal (1.00x)</label>
+            <input type="range" id="escalaTempo" min="-8" max="0" step="0.1" value="0" oninput="atualizarFatorTempoDinamico(this.value)">
         </div>
         
         <div class="grupo-botoes">
             <button class="btn-add" onclick="adicionarNovaRaia()">+ Adicionar Linha</button>
-            <button id="btnCorrer" class="btn-correr" onclick="iniciarCorrida()">Iniciar Teste Relativístico 🏁</button>
+            <button id="btnCorrer" class="btn-correr" onclick="iniciarCorrida()">Iniciar Teste 🏁</button>
             <button id="btnParar" class="btn-parar" onclick="pararCorrida()">Parar Simulação 🛑</button>
         </div>
     </div>
@@ -94,32 +94,38 @@
         <div class="raia" id="raia-1">
             <div id="container-1" class="objeto-container">
                 <img id="img-1" class="objeto-img" src="https://flaticon.com">
-                <div id="label-1" class="objeto-label">Guepardo</div>
+                <div id="label-1" class="objeto-label">Carro</div>
             </div>
         </div>
         <div class="raia" id="raia-2">
             <div id="container-2" class="objeto-container">
                 <img id="img-2" class="objeto-img" src="https://flaticon.com">
-                <div id="label-2" class="objeto-label">Fóton</div>
+                <div id="label-2" class="objeto-label">Avião</div>
             </div>
         </div>
     </div>
 
-    <div class="painel-status" id="painelStatus">Ajuste o controle deslizante para conseguir capturar objetos na velocidade da luz!</div>
+    <div class="painel-status" id="painelStatus">Simulação Ativa! Use a barra de tempo para desacelerar objetos rápidos.</div>
 
-        <script>
+    <script>
         let totalContadores = 2;
         const imagensSalvas = {};
         let loopCorrida = null;
         
-        // Fator inicial ultrabaixo para balancear a velocidade da luz por padrão
-        let fatorTempo = 0.000001; 
+        // Fator inicial padrão de renderização equilibrado
+        let fatorTempo = 0.05; 
 
-        function atualizarFatorTempo(valor) {
-            fatorTempo = parseFloat(valor);
-            // Formatação amigável para números extremamente pequenos (ex: notação científica curta)
-            let exibicao = fatorTempo < 0.00001 ? fatorTempo.toExponential(2) : fatorTempo.toFixed(6);
-            document.getElementById('labelEscala').innerText = `Câmera Lenta / Multiplicador de Tempo: ${exibicao}x`;
+        // Função que calcula o tempo de forma exponencial para lidar com a luz e velocidades normais na mesma barra
+        function atualizarFatorTempoDinamico(valor) {
+            const expoente = parseFloat(valor);
+            // Transforma o slider de -8 a 0 em multiplicadores de tempo reais (ex: 10^-5, 10^0)
+            const multiplicadorReal = Math.pow(10, expoente);
+            
+            // Fator interno usado para o cálculo dos pixels
+            fatorTempo = 0.05 * multiplicadorReal;
+            
+            let textoExibicao = multiplicadorReal === 1 ? "Normal (1.00x)" : `Câmera Lenta (${multiplicadorReal.toExponential(2)}x)`;
+            document.getElementById('labelEscala').innerText = `Fluxo do Tempo: ${textoExibicao}`;
         }
 
         function adicionarNovaRaia() {
@@ -132,11 +138,11 @@
             novaLinha.id = `item-${id}`;
             novaLinha.innerHTML = `
                 <input type="text" class="obj-nome" value="Objeto ${id}">
-                <input type="number" class="obj-vel" value="340" placeholder="Velocidade">
+                <input type="number" class="obj-vel" value="300">
                 <select class="obj-unidade">
-                    <option value="kmh">km/h</option>
+                    <option value="kmh" selected>km/h</option>
                     <option value="ms">m/s</option>
-                    <option value="mach" selected>Mach</option>
+                    <option value="mach">Mach</option>
                     <option value="c">Luz (c)</option>
                 </select>
                 <input type="file" accept="image/*" onchange="carregarImagem(this, ${id})">
@@ -157,7 +163,7 @@
         }
 
         function carregarImagem(input, id) {
-            const arquivo = input.files;
+            const arquivo = input.files[0]; // Correção direta para ler o arquivo do array corretamente
             if (arquivo) {
                 const limiteMaximo = 10 * 1024 * 1024;
                 if (arquivo.size > limiteMaximo) {
@@ -177,20 +183,19 @@
         function iniciarCorrida() {
             if (loopCorrida) clearInterval(loopCorrida);
             
-            const nomesInputs = document.getElementsByClassName('obj-nome');
-            const velsInputs = document.getElementsByClassName('obj-vel');
-            const unidadesInputs = document.getElementsByClassName('obj-unidade');
+            const containersFilhos = document.getElementById('listaObjetos').getElementsByClassName('linha-objeto');
             const dadosCorrida = [];
 
-            for (let i = 0; i < nomesInputs.length; i++) {
-                const nome = nomesInputs[i].value;
-                const velOriginal = parseFloat(velsInputs[i].value) || 0;
-                const unidade = unidadesInputs[i].value;
-                
-                const idCompleto = nomesInputs[i].parentElement.id;
-                const id = idCompleto.split('-');
+            // Laço de varredura seguro usando a estrutura estrutural do HTML
+            for (let i = 0; i < containersFilhos.length; i++) {
+                const item = containersFilhos[i];
+                const idStr = item.id.split('-')[1];
+                const id = parseInt(idStr);
 
-                // Motor de Conversão de Física para km/h padrão
+                const nome = item.querySelector('.obj-nome').value;
+                const velOriginal = parseFloat(item.querySelector('.obj-vel').value) || 0;
+                const unidade = item.querySelector('.obj-unidade').value;
+
                 let velKmh = velOriginal;
                 if (unidade === 'ms') {
                     velKmh = velOriginal * 3.6;
@@ -202,7 +207,6 @@
 
                 dadosCorrida.push({ id: id, nome: nome, velKmh: velKmh, posicaoAtual: 0 });
                 
-                // Exibe o rótulo com a unidade selecionada pelo usuário
                 let sufixo = unidade === 'c' ? 'c' : ` ${unidade}`;
                 document.getElementById(`label-${id}`).innerText = `${nome} (${velOriginal}${sufixo})`;
             }
@@ -212,7 +216,7 @@
             document.getElementById('painelStatus').style.display = 'block';
 
             const larguraPista = document.getElementById('pistaContainer').clientWidth;
-            const limiteFim = larguraPista - 90; 
+            const limiteFim = larguraPista - 95; 
 
             dadosCorrida.forEach(obj => {
                 document.getElementById(`container-${obj.id}`).style.left = '0px';
@@ -220,13 +224,11 @@
 
             loopCorrida = setInterval(() => {
                 dadosCorrida.forEach(obj => {
-                    // O movimento responde ao valor real convertido em km/h
                     obj.posicaoAtual += obj.velKmh * fatorTempo;
                     
                     if (obj.posicaoAtual >= limiteFim) {
                         obj.posicaoAtual = 0;
                     }
-
                     document.getElementById(`container-${obj.id}`).style.left = obj.posicaoAtual + 'px';
                 });
             }, 20); 
